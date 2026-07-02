@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>DVP 助手 | 昆翎医药 ClinChoice AI 应用门户</title>
+<script src="https://cdn.tailwindcss.com/3.4.3"></script>
+<script src="https://cdn.jsdelivr.net/npm/iconify-icon@1.0.7/dist/iconify-icon.min.js"></script>
+<style>
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .table-container { max-height: calc(100vh - 350px); overflow: auto; }
+        table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1600px; }
+        th, td { border-bottom: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0; }
+        th:last-child, td:last-child { border-right: none; }
+        .sticky-header { position: sticky; top: 0; background: #f8fafc; z-index: 40; }
+        .row-selected { background-color: #eff6ff !important; box-shadow: inset 3px 0 0 #3b82f6; }
+        [contenteditable]:focus { outline: none; background: #eff6ff; border-radius: 2px; }
+        [contenteditable="true"]:hover { background: #f8fafc; }
+        .row-locked [contenteditable="true"] { background: #f1f5f9; cursor: not-allowed; opacity: 0.8; }
+        .row-locked td { background: #f8fafc !important; }
+        .modal-overlay { background-color: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); }
+        .rule-tag-fixed { background: #dbeafe; color: #1d4ed8; }
+        .rule-tag-inclusion { background: #dcfce7; color: #15803d; }
+        .rule-tag-timewindow { background: #fef3c7; color: #b45309; }
+        .lock-icon { cursor: pointer; transition: all 0.2s; }
+        .lock-icon:hover { transform: scale(1.2); }
+
+        .row-selector { width: 20px; height: 20px; border-radius: 4px; border: 2px solid #cbd5e1; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .row-selector.selected { background-color: #2563eb; border-color: #2563eb; }
+
+        .dropdown-content { display: none; position: absolute; background-color: white; min-width: 200px; box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2); z-index: 100; border-radius: 8px; border: 1px solid #e2e8f0; padding: 8px; }
+        .dropdown-content.show { display: block; }
+
+        .visit-checkbox-label { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+        .visit-checkbox-label:hover { background: #f1f5f9; }
+        .visit-checkbox-label input { width: 16px; height: 16px; accent-color: #2563eb; }
+
+        @keyframes spin-slow { to { transform: rotate(360deg); } }
+        .animate-spin-slow { animation: spin-slow 1.2s linear infinite; }
+
+        @keyframes fade-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .animate-in { animation: fade-in 0.2s ease-out; }
+
+        @keyframes slideInRight { from { opacity: 0; transform: translateX(100px); } to { opacity: 1; transform: translateX(0); } }
+        .animate-slide-in { animation: slideInRight 0.3s ease-out; }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-900 flex flex-col min-h-screen">
+<!-- Toast Container -->
+<div class="fixed top-4 right-4 z-[200] flex flex-col gap-2" id="toastContainer"></div>
+<!-- Header -->
+<header class="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
+<div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8">
+<div class="flex items-center justify-between h-16">
+<div class="flex items-center gap-3">
+<a class="flex items-center gap-2" href="https://modao.cc/agent-py/workspace/69d45fd0b97578b53dfe8108/昆翎AI应用门户.html/index.html?render_html=true">
+<iconify-icon class="text-3xl text-blue-600" icon="solar:health-bold-duotone"></iconify-icon>
+<span class="text-xl font-bold text-slate-800">ClinChoice <span class="text-blue-600">昆翎</span></span>
+</a>
+<div class="h-6 w-px bg-slate-200 mx-2"></div>
+<span class="text-slate-500 font-medium">DVP 助手</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="text-xs text-slate-400 font-medium">当前日期: 2026年04月25日</span>
+<div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-xs">AD</div>
+<span class="text-sm text-slate-600 font-medium">管理员</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-grow p-6">
+<div class="max-w-full mx-auto">
+<!-- Breadcrumbs -->
+<nav class="flex mb-4 text-sm text-slate-500">
+<ol class="inline-flex items-center space-x-1 md:space-x-3">
+<li><a class="hover:text-blue-600 flex items-center" href="https://modao.cc/agent-py/workspace/69d45fd0b97578b53dfe8108/昆翎AI应用门户.html/index.html?render_html=true"><iconify-icon class="mr-1" icon="solar:home-2-linear"></iconify-icon>首页</a></li>
+<li><iconify-icon class="mx-2" icon="mingcute:right-line"></iconify-icon></li>
+<li class="text-slate-900 font-medium">DVP 助手</li>
+</ol>
+</nav>
+<!-- Control Panel -->
+<div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-4">
+<div class="flex flex-wrap items-center justify-between gap-3">
+<!-- Left: Filters -->
+<div class="flex flex-wrap items-center gap-3">
+<div class="relative">
+<iconify-icon class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" icon="solar:magnifer-linear"></iconify-icon>
+<input class="pl-10 pr-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm w-72" id="combinedSearch" oninput="filterTable()" placeholder="搜索表单名称、目标变量或变量编码..." type="text"/>
+</div>
+<div class="relative">
+<iconify-icon class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" icon="solar:user-linear"></iconify-icon>
+<select class="pl-10 pr-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm bg-white w-36 appearance-none cursor-pointer" id="assigneeFilter" onchange="filterTable()">
+<option value="">全部负责人</option>
+<option value="小李">小李</option>
+<option value="小王">小王</option>
+<option value="小张">小张</option>
+<option value="系统">系统</option>
+</select>
+</div>
+<div class="relative" id="visitFilterDropdown">
+<button class="flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-lg bg-white text-sm hover:bg-slate-50 transition-colors" onclick="toggleVisitDropdown()">
+<iconify-icon class="text-slate-500" icon="solar:calendar-linear"></iconify-icon>
+<span id="visitFilterLabel">全部访视期</span>
+<iconify-icon icon="solar:alt-arrow-down-linear"></iconify-icon>
+</button>
+<div class="hidden absolute left-0 top-full mt-2 w-56 bg-white border border-slate-200 rounded-lg shadow-lg z-[60] p-2 max-h-64 overflow-y-auto custom-scrollbar" id="visitCheckboxes"></div>
+</div>
+</div>
+<!-- Right: Action Buttons -->
+<div class="flex flex-wrap items-center gap-2">
+<!-- AI Analysis -->
+<button class="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg text-sm font-medium hover:from-blue-700 hover:to-indigo-700 transition-all" onclick="aiAnalysis()">
+<iconify-icon icon="solar:sparkles-linear"></iconify-icon>
+<span>AI分析</span>
+</button>
+<!-- Add Row -->
+<button class="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors" onclick="addRow()">
+<iconify-icon icon="solar:add-circle-linear"></iconify-icon>
+<span>新增</span>
+</button>
+<!-- DVP Export -->
+<button class="flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-lg text-sm text-slate-700 font-medium hover:bg-slate-50 transition-colors" onclick="simulateExport('dvp')">
+<iconify-icon icon="solar:document-download-linear"></iconify-icon>
+<span>DVP导出</span>
+</button>
+<!-- Time Window -->
+<button class="flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-lg text-sm text-slate-700 font-medium hover:bg-slate-50 transition-colors" onclick="openTimeWindowModal()">
+<iconify-icon icon="solar:calendar-linear"></iconify-icon>
+<span>方案时间窗</span>
+</button>
+<!-- Criteria -->
+<button class="flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-lg text-sm text-slate-700 font-medium hover:bg-slate-50 transition-colors" onclick="openCriteriaModal()">
+<iconify-icon icon="solar:file-text-linear"></iconify-icon>
+<span>入排标准</span>
+</button>
+</div>
+</div>
+<!-- Row Action Buttons (hidden by default) -->
+<div class="hidden flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-100" id="rowActionGroup">
+<span class="text-xs text-slate-400 mr-1">行操作：</span>
+<button class="flex items-center gap-1.5 px-3 py-1.5 border border-blue-200 text-blue-600 rounded-lg text-sm font-medium hover:bg-blue-50 transition-colors" id="copyRowBtn" onclick="copyRow()">
+<iconify-icon icon="solar:copy-linear"></iconify-icon>
+<span>复制行</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 border border-red-200 text-red-600 rounded-lg text-sm font-medium hover:bg-red-50 transition-colors" id="deleteRowBtn" onclick="deleteRow()">
+<iconify-icon icon="solar:trash-bin-trash-linear"></iconify-icon>
+<span>删除行</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 border border-amber-200 text-amber-600 rounded-lg text-sm font-medium hover:bg-amber-50 transition-colors" id="lockRowBtn" onclick="toggleLockRow()">
+<iconify-icon icon="solar:lock-linear" id="lockIcon"></iconify-icon>
+<span id="lockBtnText">锁定</span>
+</button>
+</div>
+</div>
+<!-- DVP Rules Table -->
+<div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+<div class="table-container custom-scrollbar" id="mainTableContainer">
+<table id="dvpTable">
+<thead>
+<tr>
+<th class="sticky-header px-3 py-3 text-center text-xs font-bold text-slate-500 uppercase bg-slate-50 whitespace-nowrap" style="min-width:40px;width:40px;">选择</th>
+<th class="sticky-header px-3 py-3 text-left text-xs font-bold text-slate-500 uppercase bg-slate-50 whitespace-nowrap" style="min-width:100px;">规则类型</th>
+<th class="sticky-header px-3 py-3 text-left text-xs font-bold text-slate-500 uppercase bg-slate-50 whitespace-nowrap" style="min-width:100px;">核查类型</th>
+<th class="sticky-header px-3 py-3 text-left text-xs font-bold text-slate-500 uppercase bg-slate-50 whitespace-nowrap" style="min-width:140px;">逻辑规则</th>
+<th class="sticky-header px-3 py-3 text-left text-xs font-bold text-slate-500 uppercase bg-slate-50 whitespace-nowrap" style="min-width:80px;">核查序号</th>
+<th class="sticky-header px-3 py-3 text-left text-xs font-bold text-slate-500 uppercase bg-slate-50 whitespace-nowrap" style="min-width:100px;">表单名称</th>
+<th class="sticky-header px-3 py-3 text-left text-xs font-bold text-slate-500 uppercase bg-slate-50 whitespace-nowrap" style="min-width:100px;">访视名称</th>
+<th class="sticky-header px-3 py-3 text-left text-xs font-bold text-slate-500 uppercase bg-slate-50 whitespace-nowrap" style="min-width:110px;">目标变量描述</th>
+<th class="sticky-header px-3 py-3 text-left text-xs font-bold text-slate-500 uppercase bg-slate-50 whitespace-nowrap" style="min-width:100px;">目标变量编码</th>
+<th class="sticky-header px-3 py-3 text-left text-xs font-bold text-slate-500 uppercase bg-slate-50 whitespace-nowrap" style="min-width:260px;">质疑逻辑/描述</th>
+<th class="sticky-header px-3 py-3 text-left text-xs font-bold text-slate-500 uppercase bg-slate-50 whitespace-nowrap" style="min-width:260px;">质疑内容</th>
+<th class="sticky-header px-3 py-3 text-left text-xs font-bold text-slate-500 uppercase bg-slate-50 whitespace-nowrap" style="min-width:80px;">负责人</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+<div class="hidden flex flex-col items-center justify-center py-16 text-slate-400" id="noMatchMsg">
+<iconify-icon class="text-5xl mb-3" icon="solar:search-outline"></iconify-icon>
+<p class="text-base font-medium">无匹配的质疑规则</p>
+<p class="text-sm mt-1">请调整筛选条件后重试</p>
+</div>
+</div>
+</div>
+<p class="mt-4 text-xs text-slate-400 flex items-center gap-1">
+<iconify-icon icon="solar:info-circle-linear"></iconify-icon>
+                提示：点击单元格可直接编辑内容；勾选左侧选择框可选中行以进行复制、删除或锁定操作。
+            </p>
+</div>
+</main>
+<!-- AI Analysis Loading Modal -->
+<div class="fixed inset-0 z-[100] modal-overlay hidden flex items-center justify-center p-4" id="aiModal">
+<div class="bg-white rounded-2xl shadow-2xl relative z-10 flex flex-col items-center p-10 animate-in" style="max-width:420px;width:100%;">
+<div class="flex flex-col items-center" id="aiLoading">
+<iconify-icon class="text-5xl text-blue-600 animate-spin-slow mb-4" icon="solar:magic-stick-3-linear"></iconify-icon>
+<h3 class="text-lg font-bold text-slate-800">AI分析中...</h3>
+<p class="text-sm text-slate-500 mt-2">正在根据方案数据智能生成质疑规则</p>
+</div>
+<div class="hidden flex-col items-center" id="aiDone">
+<div class="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mb-4">
+<iconify-icon class="text-4xl text-green-500" icon="solar:check-circle-bold"></iconify-icon>
+</div>
+<h3 class="text-lg font-bold text-slate-800">AI分析已完成</h3>
+<p class="text-sm text-slate-500 mt-2 text-center">已根据临床方案时间窗和入排标准及固定规则重新生成质疑规则表。</p>
+<button class="mt-6 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium" onclick="closeAiModal()">知道了</button>
+</div>
+</div>
+</div>
+<!-- Time Window Modal (large) -->
+<div class="fixed inset-0 z-[100] modal-overlay hidden flex items-center justify-center p-4" id="timeWindowModal">
+<div class="bg-white rounded-2xl shadow-2xl relative z-10 flex flex-col w-full h-[90vh] max-w-[95vw] animate-in">
+<!-- Header -->
+<div class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shrink-0 rounded-t-2xl">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
+<iconify-icon class="text-xl" icon="solar:calendar-linear"></iconify-icon>
+</div>
+<div>
+<h3 class="text-lg font-bold text-slate-800">临床方案时间窗</h3>
+<p class="text-xs text-slate-500">编辑访视期时间窗口设置</p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm flex items-center gap-2" onclick="saveTimeWindow()">
+<iconify-icon icon="solar:check-circle-linear"></iconify-icon>保存
+                    </button>
+<button class="px-6 py-2 border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors font-medium text-sm flex items-center gap-2" onclick="closeTimeWindowModal()">
+<iconify-icon icon="solar:close-circle-linear"></iconify-icon>取消
+                    </button>
+</div>
+</div>
+<!-- Content -->
+<div class="flex-grow overflow-auto p-6 custom-scrollbar">
+<div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+<table class="w-full" id="timeWindowTable">
+<thead>
+<tr class="bg-slate-50">
+<th class="border-b border-r border-slate-200 px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">访视期</th>
+<th class="border-b border-r border-slate-200 px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">访视期开始时间(Day)</th>
+<th class="border-b border-r border-slate-200 px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">开始时间偏差(±)</th>
+<th class="border-b border-r border-slate-200 px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">访视期结束时间(Day)</th>
+<th class="border-b border-slate-200 px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">结束时间偏差(±)</th>
+</tr>
+</thead>
+<tbody id="timeWindowBody"></tbody>
+</table>
+</div>
+<p class="mt-4 text-xs text-slate-400 flex items-center gap-1">
+<iconify-icon icon="solar:info-circle-linear"></iconify-icon>
+                    提示：访视期时间为整数（允许负数），偏差值为正整数（显示时自动带±符号）。
+                </p>
+</div>
+</div>
+</div>
+<!-- Criteria Modal (read-only) -->
+<div class="fixed inset-0 z-[100] modal-overlay hidden flex items-center justify-center p-4" id="criteriaModal">
+<div class="bg-white rounded-2xl shadow-2xl relative z-10 flex flex-col w-full max-w-4xl max-h-[85vh] animate-in">
+<!-- Header -->
+<div class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shrink-0 rounded-t-2xl">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600">
+<iconify-icon class="text-xl" icon="solar:file-text-linear"></iconify-icon>
+</div>
+<div>
+<h3 class="text-lg font-bold text-slate-800">临床方案入排标准</h3>
+<p class="text-xs text-slate-500">摘自临床方案的入组排除标准设计（仅供参考）</p>
+</div>
+</div>
+<button class="w-10 h-10 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors" onclick="closeCriteriaModal()">
+<iconify-icon class="text-2xl" icon="solar:close-circle-linear"></iconify-icon>
+</button>
+</div>
+<!-- Content (read-only) -->
+<div class="flex-grow overflow-auto p-6 custom-scrollbar">
+<div class="bg-white rounded-xl border border-slate-200 p-6 space-y-6">
+<!-- 入选标准 -->
+<div class="border-l-4 border-green-500 pl-4">
+<h4 class="text-base font-bold text-green-700 mb-3 flex items-center gap-2">
+<iconify-icon class="text-green-500" icon="solar:check-circle-bold"></iconify-icon>入选标准
+                        </h4>
+<div class="space-y-2 text-sm text-slate-700 leading-relaxed">
+<p>1. 年龄≥18周岁，男女不限；</p>
+<p>2. 经组织学或细胞学确诊的晚期实体瘤患者；</p>
+<p>3. 根据RECIST 1.1标准，至少有一个可测量病灶；</p>
+<p>4. ECOG体力评分0-1分；</p>
+<p>5. 预期生存期≥12周；</p>
+<p>6. 主要器官功能基本正常。</p>
+</div>
+</div>
+<!-- 排除标准 -->
+<div class="border-l-4 border-red-500 pl-4">
+<h4 class="text-base font-bold text-red-700 mb-3 flex items-center gap-2">
+<iconify-icon class="text-red-500" icon="solar:close-circle-bold"></iconify-icon>排除标准
+                        </h4>
+<div class="space-y-2 text-sm text-slate-700 leading-relaxed">
+<p>1. 既往接受过同靶点药物治疗；</p>
+<p>2. 存在活动性中枢神经系统转移；</p>
+<p>3. 严重心脑血管疾病史；</p>
+<p>4. 活动性感染（需全身治疗）；</p>
+<p>5. 妊娠或哺乳期女性；</p>
+<p>6. 已知对试验药物成分过敏。</p>
+</div>
+</div>
+</div>
+<div class="mt-4 text-xs text-slate-400 flex items-center gap-1">
+<iconify-icon icon="solar:info-circle-linear"></iconify-icon>
+                    以上内容仅作参考，请以实际临床试验方案文件为准。
+                </div>
+</div>
+</div>
+</div>
+<!-- Custom Confirm Dialog -->
+<div class="fixed inset-0 z-[150] modal-overlay hidden flex items-center justify-center p-4" id="confirmDialog">
+<div class="bg-white rounded-2xl shadow-2xl relative z-10 flex flex-col p-6 animate-in" style="max-width:400px;width:100%;">
+<div class="flex items-center gap-3 mb-2">
+<div class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-red-500">
+<iconify-icon class="text-xl" icon="solar:danger-circle-linear"></iconify-icon>
+</div>
+<h3 class="text-lg font-bold text-slate-800">确认操作</h3>
+</div>
+<p class="text-sm text-slate-600 ml-[52px]" id="confirmMsg">确定要执行此操作吗？</p>
+<div class="flex justify-end gap-3 mt-6">
+<button class="px-5 py-2 border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors text-sm font-medium" id="confirmCancelBtn">取消</button>
+<button class="px-5 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm font-medium" id="confirmOkBtn">确认删除</button>
+</div>
+</div>
+</div>
+<script>
+        // ======================== DATA ========================
+        let dvpData = [
+            { ruleType: '固定规则', checkType: '日期大小比较', logicRule: '开始日期不能早于签署知情同意书日期', checkNo: 'AE03', formName: '不良事件', visitName: '不良事件', varDesc: '开始日期', varCode: 'AESTDAT', queryLogic: 'AESTDAT < INCFDAT', queryContent: '开始日期早于签署知情同意书日期，请核实。', assignee: '小李', locked: false },
+            { ruleType: '固定规则', checkType: '日期大小比较', logicRule: '结束日期不能早于开始日期', checkNo: 'AE05', formName: '不良事件', visitName: '不良事件', varDesc: '结束日期', varCode: 'AEENDAT', queryLogic: 'AEENDAT < AESTDAT', queryContent: '结束日期早于开始日期，请核实。', assignee: '小李', locked: false },
+            { ruleType: '固定规则', checkType: '逻辑校验', logicRule: '严重程度与SAE标志一致性', checkNo: 'AE07', formName: '不良事件', visitName: '筛选期', varDesc: '严重程度', varCode: 'AESEV', queryLogic: "AESEV='致死' AND AESER!='是'", queryContent: '严重程度为致死但SAE标志未勾选，请核实。', assignee: '小王', locked: false },
+            { ruleType: '入排规则', checkType: '值域检查', logicRule: '实验室参数单位一致性', checkNo: 'LB03', formName: '实验室检查', visitName: '治疗期', varDesc: '实验室参数', varCode: 'LBTEST', queryLogic: "LBTEST='ALT' AND LBORRESU NOT IN ('U/L','IU/L')", queryContent: 'ALT的单位不符合标准，请核实。', assignee: '小王', locked: false },
+            { ruleType: '时间窗规则', checkType: '逻辑校验', logicRule: '合并用药与不良事件关联', checkNo: 'CM05', formName: '合并用药', visitName: '基线', varDesc: '用药适应症', varCode: 'CMINDC', queryLogic: 'CMINDC NOT EMPTY AND CMINDC NOT IN AEPT', queryContent: '合并用药适应症不在当前不良事件列表中，请核实。', assignee: '小张', locked: false }
+        ];
+
+        const aiGeneratedData = [
+            { ruleType: '时间窗规则', checkType: '窗口校验', logicRule: '筛选期时间窗口校验', checkNo: 'SCR01', formName: '筛选期', visitName: '筛选期', varDesc: '筛选日期', varCode: 'SCRDAT', queryLogic: 'SCRDAT < V1SDAT-7 OR SCRDAT > V1SDAT-2', queryContent: '筛选日期不在筛选期时间窗口（Day -7 正负 3）内，请核实。', assignee: '系统', locked: false },
+            { ruleType: '时间窗规则', checkType: '窗口校验', logicRule: '基线期时间窗口校验', checkNo: 'BL01', formName: '基线', visitName: '基线', varDesc: '基线日期', varCode: 'BLDAT', queryLogic: 'BLDAT < V1SDAT-0 OR BLDAT > V1SDAT+2', queryContent: '基线日期不在基线期时间窗口（Day 0 正负 2）内，请核实。', assignee: '系统', locked: false },
+            { ruleType: '时间窗规则', checkType: '窗口校验', logicRule: '治疗期时间窗口校验', checkNo: 'TRT01', formName: '治疗期', visitName: '治疗期', varDesc: '给药日期', varCode: 'TRTDAT', queryLogic: 'TRTDAT < V1SDAT+1 OR TRTDAT > V1SDAT+28', queryContent: '给药日期不在治疗期时间窗口（Day 1 正负 1 → Day 28 正负 3）内，请核实。', assignee: '系统', locked: false },
+            { ruleType: '时间窗规则', checkType: '窗口校验', logicRule: '随访期时间窗口校验', checkNo: 'FUP01', formName: '随访期', visitName: '随访期', varDesc: '随访日期', varCode: 'FUPDAT', queryLogic: 'FUPDAT < V1SDAT+77 OR FUPDAT > V1SDAT+91', queryContent: '随访日期不在随访期时间窗口（Day 84 正负 7）内，请核实。', assignee: '系统', locked: false },
+            { ruleType: '入排规则', checkType: '入选校验', logicRule: '年龄入选标准校验', checkNo: 'IE01', formName: '筛选期', visitName: '筛选期', varDesc: '年龄', varCode: 'AGE', queryLogic: 'AGE < 18', queryContent: '患者年龄小于18周岁，不符合入选标准第1条，请核实。', assignee: '系统', locked: false },
+            { ruleType: '入排规则', checkType: '排除校验', logicRule: 'ECOG评分排除标准校验', checkNo: 'IE02', formName: '筛选期', visitName: '筛选期', varDesc: 'ECOG评分', varCode: 'ECOG', queryLogic: 'ECOG > 1', queryContent: 'ECOG体力评分大于1分，符合排除标准第4条，请核实。', assignee: '系统', locked: false },
+            { ruleType: '固定规则', checkType: '日期大小比较', logicRule: '开始日期不能早于签署知情同意书日期', checkNo: 'AE03', formName: '不良事件', visitName: '不良事件', varDesc: '开始日期', varCode: 'AESTDAT', queryLogic: 'AESTDAT < INCFDAT', queryContent: '开始日期早于签署知情同意书日期，请核实。', assignee: '小李', locked: false },
+            { ruleType: '固定规则', checkType: '日期大小比较', logicRule: '结束日期不能早于开始日期', checkNo: 'AE05', formName: '不良事件', visitName: '不良事件', varDesc: '结束日期', varCode: 'AEENDAT', queryLogic: 'AEENDAT < AESTDAT', queryContent: '结束日期早于开始日期，请核实。', assignee: '小李', locked: false }
+        ];
+
+        let timeWindowData = [
+            { visitName: '筛选期', startDay: -7, startOffset: 3, endDay: -2, endOffset: 3 },
+            { visitName: '基线', startDay: 0, startOffset: 2, endDay: 0, endOffset: 2 },
+            { visitName: '治疗期', startDay: 1, startOffset: 1, endDay: 28, endOffset: 3 },
+            { visitName: '随访期', startDay: 84, startOffset: 7, endDay: 84, endOffset: 7 }
+        ];
+
+        let visits = [
+            { name: '筛选期', selected: true },
+            { name: '不良事件', selected: true },
+            { name: '基线', selected: true },
+            { name: '治疗期', selected: true },
+            { name: '随访期', selected: true }
+        ];
+
+        let selectedRowIdx = -1;
+
+        // ======================== INIT ========================
+        function init() {
+            renderTable();
+            renderVisitFilter();
+            updateRowActionButtons();
+        }
+
+        // ======================== TOAST ========================
+        function showToast(message, type) {
+            type = type || 'success';
+            const container = document.getElementById('toastContainer');
+            const colors = {
+                success: { bg: 'bg-green-50', border: 'border-green-400', icon: 'solar:check-circle-bold', iconColor: 'text-green-500' },
+                info: { bg: 'bg-blue-50', border: 'border-blue-400', icon: 'solar:info-circle-bold', iconColor: 'text-blue-500' },
+                warning: { bg: 'bg-amber-50', border: 'border-amber-400', icon: 'solar:warning-circle-bold', iconColor: 'text-amber-500' },
+                error: { bg: 'bg-red-50', border: 'border-red-400', icon: 'solar:danger-circle-bold', iconColor: 'text-red-500' }
+            };
+            const c = colors[type] || colors.info;
+            const toast = document.createElement('div');
+            toast.className = `flex items-center gap-3 px-4 py-3 ${c.bg} border-l-4 ${c.border} rounded-lg shadow-lg animate-slide-in`;
+            toast.innerHTML = `<iconify-icon icon="${c.icon}" class="${c.iconColor} text-xl shrink-0"></iconify-icon><span class="text-sm text-slate-700">${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(function() {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(function() { toast.remove(); }, 300);
+            }, 3000);
+        }
+
+        // ======================== CONFIRM ========================
+        let confirmCallback = null;
+
+        function showConfirm(message, onConfirm) {
+            confirmCallback = onConfirm;
+            document.getElementById('confirmMsg').textContent = message;
+            document.getElementById('confirmDialog').classList.remove('hidden');
+        }
+
+        document.getElementById('confirmCancelBtn').onclick = function() {
+            document.getElementById('confirmDialog').classList.add('hidden');
+            confirmCallback = null;
+        };
+
+        document.getElementById('confirmOkBtn').onclick = function() {
+            document.getElementById('confirmDialog').classList.add('hidden');
+            if (confirmCallback) confirmCallback();
+            confirmCallback = null;
+        };
+
+        // Click overlay to close confirm
+        document.getElementById('confirmDialog').onclick = function(e) {
+            if (e.target === this) {
+                this.classList.add('hidden');
+                confirmCallback = null;
+            }
+        };
+
+        // ======================== VISIT FILTER ========================
+        function renderVisitFilter() {
+            const container = document.getElementById('visitCheckboxes');
+            container.innerHTML = visits.map(function(v, idx) {
+                return '<label class="visit-checkbox-label">' +
+                    '<input type="checkbox" ' + (v.selected ? 'checked' : '') + ' onchange="toggleVisit(' + idx + ')">' +
+                    '<span>' + v.name + '</span>' +
+                    '</label>';
+            }).join('');
+            updateVisitFilterLabel();
+        }
+
+        function updateVisitFilterLabel() {
+            const selected = visits.filter(function(v) { return v.selected; });
+            const label = document.getElementById('visitFilterLabel');
+            label.textContent = selected.length === visits.length ? '全部访视期' : selected.length + '个访视期';
+        }
+
+        function toggleVisit(idx) {
+            visits[idx].selected = !visits[idx].selected;
+            updateVisitFilterLabel();
+            filterTable();
+        }
+
+        function toggleVisitDropdown() {
+            const el = document.getElementById('visitCheckboxes');
+            el.classList.toggle('hidden');
+        }
+
+        document.addEventListener('click', function(e) {
+            const dropdown = document.getElementById('visitFilterDropdown');
+            const checkboxes = document.getElementById('visitCheckboxes');
+            if (!dropdown.contains(e.target)) {
+                checkboxes.classList.add('hidden');
+            }
+        });
+
+        // ======================== ESCAPE HTML ========================
+        function escapeHtml(text) {
+            var div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ======================== RENDER TABLE ========================
+        function renderTable() {
+            const body = document.getElementById('tableBody');
+            const noMatch = document.getElementById('noMatchMsg');
+
+            if (dvpData.length === 0) {
+                body.innerHTML = '';
+                noMatch.classList.remove('hidden');
+                return;
+            }
+
+            // Apply filters
+            const combinedTerm = document.getElementById('combinedSearch').value.toLowerCase().trim();
+            const assigneeVal = document.getElementById('assigneeFilter').value;
+            const selectedVisits = visits.filter(function(v) { return v.selected; }).map(function(v) { return v.name; });
+
+            let visibleCount = 0;
+            let html = '';
+
+            dvpData.forEach(function(row, idx) {
+                let show = true;
+
+                // Combined search: matches across formName, varDesc, varCode
+                if (combinedTerm) {
+                    const searchIn = (row.formName + ' ' + row.varDesc + ' ' + row.varCode).toLowerCase();
+                    if (!searchIn.includes(combinedTerm)) show = false;
+                }
+                // Assignee filter
+                if (show && assigneeVal && row.assignee !== assigneeVal) show = false;
+                if (show && selectedVisits.length > 0 && selectedVisits.length < visits.length) {
+                    if (!selectedVisits.includes(row.visitName)) show = false;
+                }
+
+                if (show) visibleCount++;
+
+                const isSelected = idx === selectedRowIdx;
+                const isLocked = row.locked || false;
+                const rowClass = isSelected ? 'row-selected' : '';
+                const lockedClass = isLocked ? 'row-locked' : '';
+                const displayStyle = show ? '' : 'display:none;';
+
+                // Rule type tag classes
+                let ruleTagClass = 'rule-tag-fixed';
+                if (row.ruleType === '入排规则') ruleTagClass = 'rule-tag-inclusion';
+                else if (row.ruleType === '时间窗规则') ruleTagClass = 'rule-tag-timewindow';
+
+                const editable = isLocked ? 'false' : 'true';
+                const tdClass = 'px-3 py-2.5 text-sm text-slate-700';
+
+                html += '<tr class="' + rowClass + ' ' + lockedClass + '" data-index="' + idx + '" style="' + displayStyle + '">';
+                // Selector
+                html += '<td class="px-3 py-2.5 text-center" onclick="toggleRowSelect(' + idx + ')" style="min-width:40px;width:40px;">' +
+                    '<div class="flex justify-center"><div class="row-selector ' + (isSelected ? 'selected' : '') + '">' +
+                    (isSelected ? '<iconify-icon icon="mingcute:check-fill" class="text-white text-xs"></iconify-icon>' : '') +
+                    '</div></div></td>';
+
+                // Rule Type (select dropdown)
+                html += '<td class="px-3 py-2.5 text-sm"><select onchange="onRuleTypeChange(' + idx + ', this.value)" class="' + ruleTagClass + ' text-xs font-medium px-2 py-1 rounded-md border-none cursor-pointer focus:ring-2 focus:ring-blue-300 w-full">' +
+                    '<option value="固定规则"' + (row.ruleType === '固定规则' ? ' selected' : '') + '>固定规则</option>' +
+                    '<option value="入排规则"' + (row.ruleType === '入排规则' ? ' selected' : '') + '>入排规则</option>' +
+                    '<option value="时间窗规则"' + (row.ruleType === '时间窗规则' ? ' selected' : '') + '>时间窗规则</option>' +
+                    '</select></td>';
+
+                // Data cells
+                const fields = [
+                    { key: 'checkType', width: '100px' },
+                    { key: 'logicRule', width: '140px' },
+                    { key: 'checkNo', width: '80px' },
+                    { key: 'formName', width: '100px' },
+                    { key: 'visitName', width: '100px' },
+                    { key: 'varDesc', width: '110px' },
+                    { key: 'varCode', width: '100px' },
+                    { key: 'queryLogic', width: '260px' },
+                    { key: 'queryContent', width: '260px' },
+                    { key: 'assignee', width: '80px' }
+                ];
+
+                fields.forEach(function(f) {
+                    html += '<td class="' + tdClass + '" contenteditable="' + editable + '" onblur="updateCell(' + idx + ', \'' + f.key + '\', this.innerText)" style="min-width:' + f.width + ';">' + escapeHtml(row[f.key] || '') + '</td>';
+                });
+
+                html += '</tr>';
+            });
+
+            body.innerHTML = html;
+
+            if (visibleCount === 0) {
+                noMatch.classList.remove('hidden');
+            } else {
+                noMatch.classList.add('hidden');
+            }
+        }
+
+        function onRuleTypeChange(idx, value) {
+            if (idx >= 0 && idx < dvpData.length) {
+                dvpData[idx].ruleType = value;
+                renderTable();
+            }
+        }
+
+        // ======================== CELL UPDATE ========================
+        function updateCell(idx, field, value) {
+            if (idx >= 0 && idx < dvpData.length) {
+                dvpData[idx][field] = value.trim();
+            }
+        }
+
+        // ======================== ROW SELECTION ========================
+        function toggleRowSelect(idx) {
+            if (selectedRowIdx === idx) {
+                selectedRowIdx = -1;
+            } else {
+                selectedRowIdx = idx;
+            }
+            renderTable();
+            updateRowActionButtons();
+        }
+
+        function updateRowActionButtons() {
+            const group = document.getElementById('rowActionGroup');
+            const copyBtn = document.getElementById('copyRowBtn');
+            const deleteBtn = document.getElementById('deleteRowBtn');
+            const lockBtn = document.getElementById('lockRowBtn');
+            const lockIcon = document.getElementById('lockIcon');
+            const lockText = document.getElementById('lockBtnText');
+
+            if (selectedRowIdx >= 0 && selectedRowIdx < dvpData.length) {
+                group.classList.remove('hidden');
+                group.classList.add('flex');
+                const row = dvpData[selectedRowIdx];
+                if (row.locked) {
+                    lockIcon.setAttribute('icon', 'solar:unlock-linear');
+                    lockText.textContent = '解锁';
+                } else {
+                    lockIcon.setAttribute('icon', 'solar:lock-linear');
+                    lockText.textContent = '锁定';
+                }
+            } else {
+                group.classList.add('hidden');
+                group.classList.remove('flex');
+            }
+        }
+
+        // ======================== COPY ROW ========================
+        function copyRow() {
+            if (selectedRowIdx < 0) return;
+            const source = dvpData[selectedRowIdx];
+            const newRow = JSON.parse(JSON.stringify(source));
+            newRow.locked = false;
+            dvpData.splice(selectedRowIdx + 1, 0, newRow);
+            selectedRowIdx = selectedRowIdx + 1;
+            renderTable();
+            updateRowActionButtons();
+            showToast('行已复制成功', 'success');
+        }
+
+        // ======================== DELETE ROW ========================
+        function deleteRow() {
+            if (selectedRowIdx < 0) return;
+            showConfirm('确定要删除选中的质疑规则行吗？此操作不可撤销。', function() {
+                dvpData.splice(selectedRowIdx, 1);
+                selectedRowIdx = -1;
+                renderTable();
+                updateRowActionButtons();
+                showToast('行已删除', 'success');
+            });
+        }
+
+        // ======================== LOCK / UNLOCK ========================
+        function toggleLockRow() {
+            if (selectedRowIdx < 0 || selectedRowIdx >= dvpData.length) return;
+            const row = dvpData[selectedRowIdx];
+            row.locked = !row.locked;
+            renderTable();
+            updateRowActionButtons();
+            showToast(row.locked ? '行已锁定，内容不可编辑' : '行已解锁，内容可编辑', row.locked ? 'warning' : 'info');
+        }
+
+        // ======================== ADD ROW ========================
+        function addRow() {
+            dvpData.push({
+                ruleType: '固定规则',
+                checkType: '',
+                logicRule: '',
+                checkNo: '',
+                formName: '',
+                visitName: '',
+                varDesc: '',
+                varCode: '',
+                queryLogic: '',
+                queryContent: '',
+                assignee: '',
+                locked: false
+            });
+            renderTable();
+            // Scroll to bottom
+            var container = document.getElementById('mainTableContainer');
+            setTimeout(function() { container.scrollTop = container.scrollHeight; }, 50);
+            showToast('新增空行已添加，请编辑内容', 'info');
+        }
+
+        // ======================== FILTER ========================
+        function filterTable() {
+            renderTable();
+        }
+
+        // ======================== AI ANALYSIS ========================
+        function aiAnalysis() {
+            const modal = document.getElementById('aiModal');
+            const loading = document.getElementById('aiLoading');
+            const done = document.getElementById('aiDone');
+            modal.classList.remove('hidden');
+            loading.classList.remove('hidden');
+            done.classList.add('hidden');
+
+            setTimeout(function() {
+                dvpData = JSON.parse(JSON.stringify(aiGeneratedData));
+                selectedRowIdx = -1;
+                renderTable();
+                updateRowActionButtons();
+                loading.classList.add('hidden');
+                done.classList.remove('hidden');
+                showToast('AI分析已完成，质疑规则表已更新', 'success');
+            }, 1500);
+        }
+
+        function closeAiModal() {
+            document.getElementById('aiModal').classList.add('hidden');
+        }
+
+        // ======================== EXPORT ========================
+        function simulateExport(type) {
+            if (type === 'dvp') {
+                showToast('DVP文件已成功导出为 Excel 格式。', 'success');
+            }
+        }
+
+        // ======================== TIME WINDOW ========================
+        function openTimeWindowModal() {
+            document.getElementById('timeWindowModal').classList.remove('hidden');
+            renderTimeWindowTable();
+        }
+
+        function closeTimeWindowModal() {
+            document.getElementById('timeWindowModal').classList.add('hidden');
+        }
+
+        function renderTimeWindowTable() {
+            const body = document.getElementById('timeWindowBody');
+            let html = '';
+            timeWindowData.forEach(function(row, idx) {
+                html += '<tr>' +
+                    '<td class="border-b border-r border-slate-200 px-4 py-3 text-sm text-slate-700">' +
+                    '<input type="text" value="' + escapeHtml(row.visitName) + '" onchange="updateTW(' + idx + ',\'visitName\',this.value)" class="w-full bg-transparent border-none focus:outline-none focus:bg-blue-50 rounded px-1">' +
+                    '</td>' +
+                    '<td class="border-b border-r border-slate-200 px-4 py-3 text-sm text-slate-700">' +
+                    '<input type="number" value="' + row.startDay + '" onchange="updateTW(' + idx + ',\'startDay\',this.value)" class="w-24 bg-transparent border-none focus:outline-none focus:bg-blue-50 rounded px-1">' +
+                    '</td>' +
+                    '<td class="border-b border-r border-slate-200 px-4 py-3 text-sm text-slate-700">' +
+                    '±<input type="number" min="0" value="' + row.startOffset + '" onchange="updateTW(' + idx + ',\'startOffset\',this.value)" class="w-20 bg-transparent border-none focus:outline-none focus:bg-blue-50 rounded px-1">' +
+                    '</td>' +
+                    '<td class="border-b border-r border-slate-200 px-4 py-3 text-sm text-slate-700">' +
+                    '<input type="number" value="' + row.endDay + '" onchange="updateTW(' + idx + ',\'endDay\',this.value)" class="w-24 bg-transparent border-none focus:outline-none focus:bg-blue-50 rounded px-1">' +
+                    '</td>' +
+                    '<td class="border-b border-slate-200 px-4 py-3 text-sm text-slate-700">' +
+                    '±<input type="number" min="0" value="' + row.endOffset + '" onchange="updateTW(' + idx + ',\'endOffset\',this.value)" class="w-20 bg-transparent border-none focus:outline-none focus:bg-blue-50 rounded px-1">' +
+                    '</td>' +
+                    '</tr>';
+            });
+            body.innerHTML = html;
+        }
+
+        function updateTW(idx, field, value) {
+            if (idx >= 0 && idx < timeWindowData.length) {
+                if (field === 'visitName') {
+                    timeWindowData[idx][field] = value;
+                } else {
+                    var num = parseInt(value, 10);
+                    if (!isNaN(num)) {
+                        timeWindowData[idx][field] = num;
+                    }
+                }
+            }
+        }
+
+        function saveTimeWindow() {
+            // Validate: ensure all offsets are >= 0
+            var valid = true;
+            timeWindowData.forEach(function(row, idx) {
+                if (row.startOffset < 0 || row.endOffset < 0) {
+                    valid = false;
+                }
+            });
+            if (!valid) {
+                showToast('偏差值不能为负数，请检查输入', 'error');
+                return;
+            }
+            closeTimeWindowModal();
+            showToast('时间窗口设置已保存。', 'success');
+        }
+
+        // ======================== CRITERIA ========================
+        function openCriteriaModal() {
+            document.getElementById('criteriaModal').classList.remove('hidden');
+        }
+
+        function closeCriteriaModal() {
+            document.getElementById('criteriaModal').classList.add('hidden');
+        }
+
+        // ======================== INIT ON LOAD ========================
+        window.onload = init;
+    </script>
+</body>
+</html>
